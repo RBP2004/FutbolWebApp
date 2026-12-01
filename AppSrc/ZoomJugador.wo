@@ -9,10 +9,17 @@ Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebButton.pkg
 Use cWebCombo.pkg
+Use cWebList.pkg
+Use cWebColumn.pkg
 
 Use cligaDataDictionary.dd
 Use cequipoDataDictionary.dd
 Use cjugadorDataDictionary.dd
+Use cposicionDataDictionary.dd
+Use cjugadorposicionDataDictionary.dd
+
+// Cargar la vista de gestion de posiciones sin modificar WebApp.src.
+Use SelectJugadorPosicion.wo
 
 Object oZoomJugador is a cWebView
     Set piColumnCount to 12
@@ -33,6 +40,16 @@ Object oZoomJugador is a cWebView
     Object ojugador_DD is a cjugadorDataDictionary
         Set DDO_Server To oequipo_DD
     End_Object 
+
+    Object oposicion_DD is a cposicionDataDictionary
+    End_Object
+
+    // Relacion N:M, limitada al jugador abierto en este zoom.
+    Object ojugadorposicion_DD is a cjugadorposicionDataDictionary
+        Set DDO_Server to ojugador_DD
+        Set DDO_Server to oposicion_DD
+        Set Constrain_File to jugador.File_Number
+    End_Object
 
     Set Main_DD To ojugador_DD
     Set Server  To ojugador_DD
@@ -82,14 +99,42 @@ Object oZoomJugador is a cWebView
             End_Procedure
         End_Object 
 
-        Object oVerPosicionesBtn is a cWebButton
-            Set psCaption to "Ver todas las posiciones"
+        Object oEditarPosicionesBtn is a cWebButton
+            Set psCaption to "Editar posiciones"
             Set piColumnSpan to 12
-            WebRegisterPath ntNavigateForwardCustom oSelectPosicion
+            WebRegisterPath ntNavigateForwardCustom oSelectJugadorPosicion
 
             Procedure OnClick
                 Send NavigatePath
             End_Procedure
+
+            // Un jugador nuevo no puede tener posiciones hasta guardarse.
+            Procedure OnGetNavigateForwardData tWebNavigateData ByRef NavigateData Handle hoToView
+                Integer iJugador
+                Get Field_Current_Value of ojugador_DD Field jugador.ID to iJugador
+                Get NamedValueAdd NavigateData.NamedValues "JugadorID" iJugador to NavigateData.NamedValues
+            End_Procedure
+
+            Procedure OnNavigateBack Handle hoCallback tWebNavigateData NavigateData
+                Send GridRefresh of oPosicionesDelJugador
+            End_Procedure
+        End_Object
+
+        Object oPosicionesDelJugador is a cWebList
+            Set Server to ojugadorposicion_DD
+            Set piColumnSpan to 12
+            Set piHeight to 200
+            Set pbFillHeight to False
+            Set pbShowHeader to True
+            Set pbDataAware to True
+            Set peDbGridType to gtAllData
+            Set piSortColumn to 0
+
+            Object oNombrePosicion is a cWebColumn
+                Entry_Item posicion.Nombre
+                Set psCaption to "Posiciones de este jugador"
+                Set piWidth to 250
+            End_Object
         End_Object
     End_Object 
 
@@ -145,6 +190,9 @@ Object oZoomJugador is a cWebView
         Get Server to hoDD
         Get GetNavigateData to NavigateData
         Get HasRecord of hoDD to bHasRecord
+
+        WebSet pbRender of oEditarPosicionesBtn to bHasRecord
+        WebSet pbRender of oPosicionesDelJugador to bHasRecord
 
         // let's hide all buttons and then Show the ones we want
         WebSet pbRender of oEditBtn to False
