@@ -220,7 +220,7 @@ Object oSelectJugadorPosicion is a cWebView
                     Procedure_Return
                 End
 
-                Get RowID(jugadorposicion.File_Number) to riRelacion
+                Move (GetRowId(jugadorposicion.File_Number)) to riRelacion
                 Send Clear_All of ojugadorposicion_DD
                 Send FindByRowId of ojugadorposicion_DD jugadorposicion.File_Number riRelacion
                 Get HasRecord of ojugadorposicion_DD to bExiste
