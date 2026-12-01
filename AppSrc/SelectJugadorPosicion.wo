@@ -107,6 +107,7 @@ Object oSelectJugadorPosicion is a cWebView
                 Integer iJugador iPosicion
                 String sFila
                 Boolean bExiste
+                RowId riJugador riPosicion
 
                 WebGet piJugadorSeleccionado of oSelectJugadorPosicion to iJugador
                 WebGet psCurrentRowID of oTodasLasPosiciones to sFila
@@ -123,24 +124,41 @@ Object oSelectJugadorPosicion is a cWebView
                     Procedure_Return
                 End
 
-                // Guardar mediante los DataDictionaries para aplicar sus reglas.
+                // Buscar cada registro por su clave primaria en la tabla.
+                // Despues cargar sus RowId en los DD padres: un Find EQ
+                // sobre un DD recien limpiado puede no usar la clave esperada.
                 Send Clear_All of ojugadorposicion_DD
-                Set Field_Current_Value of ojugador_DD Field jugador.ID to iJugador
-                Send Find of ojugador_DD EQ 1
+                Clear jugador
+                Move iJugador to jugador.ID
+                Find EQ jugador by 1
+                If (not(Found)) Begin
+                    Send ShowInfoBox "No se encuentra el jugador seleccionado en la base de datos." "No se puede añadir"
+                    Procedure_Return
+                End
+                Move (GetRowId(jugador.File_Number)) to riJugador
+                Send FindByRowId of ojugador_DD jugador.File_Number riJugador
                 Get HasRecord of ojugador_DD to bExiste
                 If (not(bExiste)) Begin
-                    Send ShowInfoBox "El jugador ya no existe." "No se puede añadir"
+                    Send ShowInfoBox "No se ha podido cargar el jugador." "No se puede añadir"
                     Procedure_Return
                 End
 
-                Set Field_Current_Value of oposicion_DD Field posicion.ID to iPosicion
-                Send Find of oposicion_DD EQ 1
+                Clear posicion
+                Move iPosicion to posicion.ID
+                Find EQ posicion by 1
+                If (not(Found)) Begin
+                    Send ShowInfoBox "No se encuentra la posicion seleccionada en la base de datos." "No se puede añadir"
+                    Procedure_Return
+                End
+                Move (GetRowId(posicion.File_Number)) to riPosicion
+                Send FindByRowId of oposicion_DD posicion.File_Number riPosicion
                 Get HasRecord of oposicion_DD to bExiste
                 If (not(bExiste)) Begin
-                    Send ShowInfoBox "La posición seleccionada ya no existe." "No se puede añadir"
+                    Send ShowInfoBox "No se ha podido cargar la posicion." "No se puede añadir"
                     Procedure_Return
                 End
 
+                // Guardar con el DD hijo para aplicar las reglas de validacion.
                 Set Field_Changed_Value of ojugadorposicion_DD Field jugadorposicion.JugadorID to iJugador
                 Set Field_Changed_Value of ojugadorposicion_DD Field jugadorposicion.PosicionID to iPosicion
                 Send Request_Save of ojugadorposicion_DD
