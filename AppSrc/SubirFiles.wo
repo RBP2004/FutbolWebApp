@@ -1,0 +1,117 @@
+Use cWebView.pkg
+Use cWebGroup.pkg
+Use cWebFileUploadButton.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir archivos"
+    Set peWebViewStyle to wvsDrilldown
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+
+    // Comprobar el nombre antes de iniciar la subida.
+    Function RutaPDF String sFileName String sMime String sCarpeta Returns String
+        String sPath
+        Boolean bExists
+
+        If (Lowercase(Right(sFileName, 4)) <> ".pdf") Begin
+            Send ShowInfoBox of ghoWebApp "Solo se admiten archivos PDF."
+            Function_Return ""
+        End
+        If (sMime <> "" and sMime <> "application/pdf" and sMime <> "application/octet-stream") Begin
+            Send ShowInfoBox of ghoWebApp "El archivo no es un PDF."
+            Function_Return ""
+        End
+        If (Pos("\", sFileName) or Pos("/", sFileName) or Pos(":", sFileName) or Pos("*", sFileName) or Pos("?", sFileName) or Pos(Character(34), sFileName) or Pos("<", sFileName) or Pos(">", sFileName) or Pos("|", sFileName)) Begin
+            Function_Return ""
+        End
+
+        Get RutaCarpeta of oApplication sCarpeta to sPath
+        Move (sPath + "\" + sFileName) to sPath
+        File_Exist sPath bExists
+        If (bExists) Begin
+            Send ShowInfoBox of ghoWebApp "Ya existe un archivo con ese nombre."
+            Function_Return ""
+        End
+        Function_Return sPath
+    End_Function
+
+    // Comprobar la cabecera real del fichero tras la subida.
+    Procedure ValidarPDFSubido String sLocalPath
+        Integer iChannel
+        String sCabecera
+
+        Move (Seq_New_Channel()) to iChannel
+        If (iChannel >= 0) Begin
+            Direct_Input Channel iChannel ("Binary:" + sLocalPath)
+            Read_Block Channel iChannel sCabecera 5
+            Close_Input Channel iChannel
+            Send Seq_Release_Channel iChannel
+        End
+
+        If (sCabecera <> "%PDF-") Begin
+            EraseFile sLocalPath
+            Send ShowInfoBox of ghoWebApp "El archivo no tiene una cabecera PDF valida."
+        End
+        Else Begin
+            Send ShowInfoBox of ghoWebApp "PDF guardado correctamente."
+        End
+    End_Procedure
+
+    Object oSubirBlanco is a cWebFileUploadButton
+        Set psCaption to "Subir PDF a blanco"
+        Set piColumnSpan to 12
+        Set psAccept to ".pdf,application/pdf"
+        Set pbMultiFile to False
+        Set pbServerOnUploadFinished to True
+
+        Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+            String sPath
+            Get RutaPDF of oSubirFiles sFileName sMime "blanco" to sPath
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Send ValidarPDFSubido of oSubirFiles sLocalPath
+        End_Procedure
+    End_Object
+
+    Object oBlanco is a cWebGroup
+        Set psCaption to "Arrastrar PDF a blanco"
+        Set piColumnSpan to 6
+        Set piHeight to 180
+        Set pbDragDropEnabled to True
+    End_Object
+
+    Object oNegro is a cWebGroup
+        Set psCaption to "Arrastrar PDF a negro"
+        Set piColumnSpan to 6
+        Set piColumnIndex to 6
+        Set piHeight to 180
+        Set pbDragDropEnabled to True
+    End_Object
+
+    Object oArrastrarPDF is a cWebDragDropFileHelper
+        Set psAccept to ".pdf,application/pdf"
+        Set pbMultiFile to False
+        Set pbServerOnUploadFinished to True
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sPath
+            If (hoDropTarget = oBlanco) Begin
+                Get RutaPDF of oSubirFiles sFileName sMime "blanco" to sPath
+            End
+            Else If (hoDropTarget = oNegro) Begin
+                Get RutaPDF of oSubirFiles sFileName sMime "negro" to sPath
+            End
+            Function_Return sPath
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Send ValidarPDFSubido of oSubirFiles sLocalPath
+        End_Procedure
+    End_Object
+
+    Send RegisterDropTarget of oArrastrarPDF oBlanco C_WebDropOnControl
+    Send RegisterDropTarget of oArrastrarPDF oNegro C_WebDropOnControl
+End_Object
