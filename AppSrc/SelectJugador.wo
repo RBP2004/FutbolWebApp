@@ -76,7 +76,6 @@ Object oSelectJugador is a cWebView
     End_Procedure
 
     Object oFiltroNacionalidad is a cWebCombo
-        Set pbDataAware to False
         Set psLabel to "Nacionalidad"
         Set peLabelPosition to lpTop
         Set piColumnSpan to 4
@@ -106,7 +105,6 @@ Object oSelectJugador is a cWebView
     End_Object
 
     Object oFiltroEquipo is a cWebCombo
-        Set pbDataAware to False
         Set psLabel to "Equipo"
         Set peLabelPosition to lpTop
         Set piColumnSpan to 4
@@ -131,7 +129,6 @@ Object oSelectJugador is a cWebView
     End_Object
 
     Object oFiltroLiga is a cWebCombo
-        Set pbDataAware to False
         Set psLabel to "Liga"
         Set peLabelPosition to lpTop
         Set piColumnSpan to 4
