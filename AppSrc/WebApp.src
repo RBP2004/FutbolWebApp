@@ -3,6 +3,14 @@ Use cConnection.pkg
 Use cWebMenuItem.pkg
 
 Object oApplication is a cApplication
+    Function RutaCarpeta String sCarpeta Returns String
+        String sFolder
+        Get psHome of (phoWorkspace(Self)) to sFolder
+        If (Right(sFolder, 1) <> "\") Begin
+            Move (sFolder + "\") to sFolder
+        End
+        Function_Return (sFolder + sCarpeta)
+    End_Function
     Object oConnection is a cConnection
         Use LoginEncryption.pkg
     End_Object
@@ -94,6 +102,16 @@ Object oWebApp is a cWebApp
                         Procedure OnClick
                             Forward Send OnClick
                                 Send NavigatePath
+                        End_Procedure
+                    End_Object
+
+                    Object oSubirFilesItem is a cWebMenuItem
+                        Set psCaption to "Subir archivos"
+                        WebRegisterPath ntNavigateBegin oSubirFiles
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                            Send NavigatePath
                         End_Procedure
                     End_Object
 
@@ -198,8 +216,11 @@ Object oWebApp is a cWebApp
     Use SelectPosicion.wo
     Use SelectEquipo.wo
     Use SelectLiga.wo
+    Use SubirFiles.wo
     Set phoDefaultView to oDashboard
 
 End_Object
 
+Send RegisterUploadFolder of ghoWebResourceManager (RutaCarpeta(oApplication, "blanco"))
+Send RegisterUploadFolder of ghoWebResourceManager (RutaCarpeta(oApplication, "negro"))
 Send StartWebApp of oWebApp
