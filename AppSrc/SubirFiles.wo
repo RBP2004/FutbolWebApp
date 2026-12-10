@@ -44,9 +44,7 @@ Object oSubirFiles is a cWebView
         Move (Seq_New_Channel()) to iChannel
         If (iChannel >= 0) Begin
             Direct_Input Channel iChannel ("Binary:" + sLocalPath)
-            If (not(SeqEOF())) Begin
-                Read_Block Channel iChannel sCabecera 5
-            End
+            Read_Block Channel iChannel sCabecera 5
             Close_Input Channel iChannel
             Send Seq_Release_Channel iChannel
         End
